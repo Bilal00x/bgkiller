@@ -63,7 +63,7 @@ class BgKillerModule(private val reactContext: ReactApplicationContext) :
         val memInfo = ActivityManager.MemoryInfo()
         am.getMemoryInfo(memInfo)
 
-        val out: WritableArray = WritableNativeArray()
+        val apps = mutableListOf<WritableMap>()
         val seen = HashSet<String>()
         for (ri in resolveInfos) {
           val pkg = ri.activityInfo.packageName ?: continue
@@ -92,13 +92,12 @@ class BgKillerModule(private val reactContext: ReactApplicationContext) :
           map.putBoolean("isSystem", isSystem)
           map.putBoolean("running", running)
           map.putBoolean("stopped", false)
-          out.pushMap(map)
+          apps.add(map)
         }
         // Sort by drain desc to match UI expectations.
-        val sorted = (0 until out.size()).map { out.getMap(it) }
-          .sortedByDescending { it.getDouble("batteryPct") }
         val finalOut: WritableArray = WritableNativeArray()
-        sorted.forEach { finalOut.pushMap(it) }
+        apps.sortedByDescending { it.getDouble("batteryPct") }
+          .forEach { finalOut.pushMap(it) }
         promise.resolve(finalOut)
       } catch (e: Exception) {
         promise.reject("E_APPS", e.message, e)
