@@ -33,8 +33,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
@@ -49,13 +59,13 @@ jobs:
         run: cd android && ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Prepare APK artifact
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk BgKiller-1.0.0.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "BgKiller-${GITHUB_REF_NAME}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: BgKiller-Android-APK
-          path: BgKiller-1.0.0.apk
+          path: BgKiller-*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -65,4 +75,4 @@ jobs:
         with:
           name: BgKiller ${{ github.ref_name }}
           generate_release_notes: true
-          files: BgKiller-1.0.0.apk
+          files: BgKiller-*.apk
