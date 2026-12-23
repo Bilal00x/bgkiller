@@ -1,13 +1,21 @@
 import "@/global.css";
+import {
+  Cairo_400Regular,
+  Cairo_600SemiBold,
+  Cairo_700Bold,
+  Cairo_800ExtraBold,
+} from "@expo-google-fonts/cairo";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
-import { Platform } from "react-native";
+import { I18nManager, Platform, Text, TextInput } from "react-native";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
+import { AppStateProvider } from "@/lib/app-state";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -22,11 +30,45 @@ import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-run
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
+// Arabic-first app: force RTL once at startup.
+if (!I18nManager.isRTL) {
+  I18nManager.allowRTL(true);
+  I18nManager.forceRTL(true);
+}
+
+// Apply Cairo as the global font for every Text/TextInput.
+let fontsApplied = false;
+function applyCairoFont() {
+  if (fontsApplied) return;
+  fontsApplied = true;
+  const regular = "Cairo_400Regular";
+  const anyText = Text as unknown as { defaultProps?: Record<string, unknown> };
+  const anyInput = TextInput as unknown as { defaultProps?: Record<string, unknown> };
+  anyText.defaultProps = {
+    ...(anyText.defaultProps ?? {}),
+    style: [{ fontFamily: regular }],
+  };
+  anyInput.defaultProps = {
+    ...(anyInput.defaultProps ?? {}),
+    style: [{ fontFamily: regular }],
+  };
+}
+
 export const unstable_settings = {
   anchor: "(tabs)",
 };
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Cairo_400Regular,
+    Cairo_600SemiBold,
+    Cairo_700Bold,
+    Cairo_800ExtraBold,
+  });
+  useEffect(() => {
+    if (fontsLoaded) applyCairoFont();
+  }, [fontsLoaded]);
+
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
   const initialFrame = initialWindowMetrics?.frame ?? DEFAULT_WEB_FRAME;
 
@@ -82,14 +124,13 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
-          {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
-          {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-          {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="oauth/callback" />
-          </Stack>
-          <StatusBar style="auto" />
+          <AppStateProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="oauth/callback" />
+            </Stack>
+            <StatusBar style="light" />
+          </AppStateProvider>
         </QueryClientProvider>
       </trpc.Provider>
     </GestureHandlerRootView>

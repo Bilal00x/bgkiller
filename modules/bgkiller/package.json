@@ -1,0 +1,17 @@
+{
+  "name": "expo-bgkiller",
+  "version": "1.0.0",
+  "description": "Local Expo module: real Android background-apps killer bridge",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./plugin": "./plugin/build/index.js"
+  },
+  "scripts": {
+    "build:plugin": "tsc -p plugin/tsconfig.json"
+  },
+  "devDependencies": {
+    "@expo/config-plugins": "^57.0.0",
+    "typescript": "^5.3.3"
+  }
+}
