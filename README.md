@@ -40,13 +40,18 @@ pnpm dev:metro      # معاينة الويب / Expo Go على المنفذ 8081
 
 ## بناء APK
 
+لتجاوز عدم توافق مترجم Hermes مع جهاز ARM64 الحالي، يبني GitHub APK على عامل
+Ubuntu x86_64 تلقائياً. بعد نشر وسم إصدار مثل `v1.0.0`، يظهر APK الموقّع
+للتثبيت المباشر في صفحة [الإصدارات على GitHub](https://github.com/Bilal00x/bgkiller/releases).
+يمكن أيضاً تشغيل سير العمل يدوياً من تبويب Actions؛ وسيظهر الملف كـ Artifact.
+
 ```bash
 # توليد مشروع أندرويد الأصلي (يضيف الوحدة الأصلية تلقائياً عبر الـ plugin)
 npx expo prebuild --platform android
 
-# بناء APK للتثبيت المباشر
-cd android && ./gradlew assembleRelease
-# الناتج: android/app/build/outputs/apk/release/app-release.apk
+# بناء APK موقّع بمفتاح debug للتثبيت المباشر والاختبار
+cd android && ./gradlew assembleDebug
+# الناتج: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 > يتطلب البناء Android SDK (API 35) وJDK 17+. راجع `scripts/` وملف
